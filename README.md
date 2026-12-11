@@ -15,6 +15,7 @@ To do list:
   - Using Alembic library for creating database, initial fake data and data versioning. 
   - Write API for create, list, update product. This is enough for demonstrate how data changes.
   - Write bussiness login in services. Using dependency injection for database connection
+  - Design outbox table for save change event on product. Write api for other service can read change events.
   - Write test for inventory service with Pytest.
   - Load test with Locus test library.
 - Create Change Data Management Service:

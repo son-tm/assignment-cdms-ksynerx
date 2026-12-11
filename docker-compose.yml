@@ -17,3 +17,33 @@ services:
       timeout: 5s
       retries: 5
 
+  migration:
+    build:
+      context: ./vietful-inventory-service
+      dockerfile: Dockerfile.migration
+    container_name: vietful_migration
+    environment:
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@vietful_postgres:5432/vietful
+      SYNC_DATABASE_URL: postgresql+psycopg://postgres:postgres@vietful_postgres:5432/vietful
+    depends_on:
+      vietful_postgres:
+        condition: service_healthy
+    command: ["alembic", "upgrade", "head"]
+    restart: "no"
+
+
+  vietful_inventory_service:
+    build:
+      context: ./vietful-inventory-service
+      dockerfile: Dockerfile.inventory
+    container_name: vietful_inventory_service
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://postgres:postgres@vietful_postgres:5432/vietful
+      - SYNC_DATABASE_URL=postgresql://postgres:postgres@vietful_postgres:5432/vietful
+    depends_on:
+      vietful_postgres:
+        condition: service_healthy
+      migration:
+        condition: service_completed_successfully
