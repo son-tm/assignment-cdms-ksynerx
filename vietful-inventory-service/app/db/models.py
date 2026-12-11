@@ -1,5 +1,7 @@
-from sqlalchemy import Boolean, Integer, JSON, String, Text
+from sqlalchemy import Boolean, Integer, JSON, String, Text, DateTime, func
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy.dialects.postgresql import JSONB
+from datetime import datetime
 
 
 class Base(DeclarativeBase):
@@ -26,3 +28,22 @@ class Product(Base):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     units: Mapped[list[dict] | None] = mapped_column(JSON, nullable=True)
     country_of_origin: Mapped[str | None] = mapped_column(String(100), nullable=True)
+
+class ProductOutboxEvent(Base):
+    __tablename__ = "product_outbox_events"
+
+    event_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    aggregate_type: Mapped[str] = mapped_column(String(50), default="product", nullable=False)
+    aggregate_id: Mapped[int] = mapped_column(Integer, index=True, nullable=False)
+    event_type: Mapped[str] = mapped_column(String(100), nullable=False)
+    payload: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    status: Mapped[str] = mapped_column(String(20), default="PENDING", index=True, nullable=False)
+    retry_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), 
+        server_default=func.now(),    
+        index=True,
+        nullable=False,
+    )
+    processed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

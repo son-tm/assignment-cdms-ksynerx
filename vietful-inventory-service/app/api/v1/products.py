@@ -85,6 +85,34 @@ async def create_product(
             detail="Query to database failed!"
         )
     return result
+
+@router.put(
+    "/{product_sku}",
+    response_model = ProductModel,
+    summary="Update product"
+)
+async def create_product(
+    product_sku: str,
+    body: ProductUpdateModel,
+    db: AsyncSession = Depends(get_db)
+):
+    """
+        Update new product by sku
+    """
+    try:
+        result = await DbService.update_product(db, product_sku, body)
+        if result is None:
+            raise HTTPException(
+                        status_code=status.HTTP_400_BAD_REQUEST,
+                        detail="Product update fail!"
+            )
+    except Exception as e:
+        print(e)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Query to database failed!"
+        )
+    return result
     
 
     

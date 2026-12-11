@@ -2,6 +2,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict
 
 OutboundType = Literal["NotDefined", "FIFO", "LIFO", "FEFO", "LEFO"]
+ChangeEventStatus = Literal["PENDING", "PROCESSING", "PROCESSED", "FAILED"]
 
 
 class ProductModel(BaseModel):

@@ -1,8 +1,9 @@
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, delete, insert, func, or_
+from sqlalchemy import select, delete, insert, func, or_, update
 from typing import Dict, Any, List, Optional
-from app.db.models import Product
-from app.schemas import ProductCreateModel
+from app.db.models import Product, ProductOutboxEvent
+from app.schemas import ProductCreateModel, ProductUpdateModel
+from datetime import time
 class DbService:
     @classmethod
     async def get_product_list(
@@ -70,14 +71,145 @@ class DbService:
             return item
         return None
 
+
     @classmethod
     async def create_product(
         cls,
         session: AsyncSession,
         create_data: ProductCreateModel,
     ) -> Product | None:
-        payload = create_data.model_dump(exclude_unset=True)
-        stmt = insert(Product).values(**payload).returning(Product)
+        async with session.begin():
+            payload = create_data.model_dump(exclude_unset=True)
+            stmt = insert(Product).values(**payload).returning(Product)
+            result = await session.execute(stmt)
+            created_product = result.scalar_one_or_none()
+            
+            if created_product is None:
+                raise LookupError(f"Product created not found")
+            oubox_stmt = (
+                        insert(ProductOutboxEvent)
+                        .values({
+                            "aggregate_id": created_product.product_id,
+                            "event_type":  "Create",
+                            "payload": payload,
+                            })
+                        .returning(ProductOutboxEvent)
+                        )
+            outbox_result = await session.execute(oubox_stmt)
+            new_outbox_event = outbox_result.scalar_one_or_none()
+            if new_outbox_event is None:
+                raise LookupError(f"Create outbox event not found")
+        return created_product
+
+
+    @classmethod
+    async def update_product(
+        cls,
+        session: AsyncSession,
+        sku: int,
+        update_data: ProductUpdateModel,
+    ) -> Product:
+        payload = update_data.model_dump(exclude_unset=True)
+
+        async with session.begin():
+            stmt = (
+                    update(Product)
+                    .where(Product.sku == sku)
+                    .values(**payload)
+                    .returning(Product)
+                    )
+            
+            result = await session.execute(stmt)
+            updated_product = result.scalar_one_or_none()
+
+            if updated_product is None:
+                raise LookupError(f"Product with sku {sku} not found")
+
+            oubox_stmt = (
+                        insert(ProductOutboxEvent)
+                        .values({
+                            "aggregate_id": updated_product.product_id,
+                            "event_type":  "Update",
+                            "payload": payload,
+                            })
+                        .returning(ProductOutboxEvent)
+                        )
+            outbox_result = await session.execute(oubox_stmt)
+            new_outbox_event = outbox_result.scalar_one_or_none()
+            if new_outbox_event is None:
+                raise LookupError(f"Update outbox event not found")
+
+        return updated_product
+
+
+    @classmethod
+    async def get_product_change_event_list(
+        cls,
+        session: AsyncSession,
+        status: list[str] ,
+        created_from: time | None = None,
+        page_index: int = 0,
+        page_size: int = 100,
+    ) -> Dict[str, Any]:
+        conditions = []
+
+        conditions.append(ProductOutboxEvent.status.in_(status))
+
+        count_stmt = select(func.count()).select_from(ProductOutboxEvent)
+        stmt = select(ProductOutboxEvent)
+
+        if conditions:
+            count_stmt = count_stmt.where(*conditions)
+            stmt = stmt.where(*conditions)
+
+        total = (await session.execute(count_stmt)).scalar_one()
+
+        offset = max(page_index, 0) * page_size
+        stmt = (
+            stmt.order_by(ProductOutboxEvent.event_id.asc())
+            .offset(offset)
+            .limit(page_size)
+        )
+
         result = await session.execute(stmt)
+        items = list(result.scalars().all())
+
+        return {
+            "items": items,
+            "total": total,
+            "page_index": page_index,
+            "page_size": page_size,
+        }
+
+
+    @classmethod
+    async def mark_events_processed(
+        cls,
+        session: AsyncSession,
+        event_ids: list[int],
+    ) -> int:
+        if not event_ids:
+            return 0
+        print(event_ids)
+        unique_ids = list(set(event_ids))
+        total_updated = 0
+        chunk_size = 500
+
+        for i in range(0, len(unique_ids), chunk_size):
+            chunk = unique_ids[i : i + chunk_size]
+            stmt = (
+                update(ProductOutboxEvent)
+                .where(
+                    ProductOutboxEvent.event_id == func.any(chunk),
+                    ProductOutboxEvent.status != "PROCESSED",
+                )
+                .values(
+                    status="PROCESSED",
+                    processed_at=func.now(),
+                )
+            )
+            result = await session.execute(stmt)
+            total_updated += result.rowcount or 0
+
         await session.commit()
-        return result.scalar_one_or_none()
+        return total_updated

@@ -12,7 +12,6 @@ engine = create_async_engine(
     max_overflow=20,
     pool_pre_ping=True
 )
-print(db_url)
 
 AsyncSessionLocal = async_sessionmaker(
     bind=engine,
