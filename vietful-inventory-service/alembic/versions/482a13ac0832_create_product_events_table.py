@@ -23,14 +23,14 @@ def upgrade() -> None:
     """Upgrade schema."""
     op.create_table(
         "product_outbox_events",
-        sa.Column("event_id", sa.Integer(), autoincrement=True, nullable=False),
+        sa.Column("event_id", sa.BigInteger(), autoincrement=True, nullable=False),
         sa.Column(
             "aggregate_type",
             sa.String(length=50),
             server_default=sa.text("'product'"),
             nullable=False,
         ),
-        sa.Column("aggregate_id", sa.Integer(), nullable=False),
+        sa.Column("aggregate_id", sa.BigInteger(), nullable=False),
         sa.Column("event_type", sa.String(length=100), nullable=False),
         sa.Column("payload", postgresql.JSONB(astext_type=sa.Text()), nullable=False),
         sa.Column(

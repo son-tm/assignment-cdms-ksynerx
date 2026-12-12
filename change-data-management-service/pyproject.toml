@@ -1,0 +1,13 @@
+[project]
+name = "change-data-management-service"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "alembic>=1.20.1",
+    "asyncpg>=0.32.0",
+    "fastapi[standard]>=0.167.0",
+    "psycopg[binary,pool]>=3.3.10",
+    "sqlalchemy[asyncio]>=2.1.10",
+]

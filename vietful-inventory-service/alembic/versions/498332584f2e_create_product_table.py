@@ -22,7 +22,7 @@ def upgrade() -> None:
     """Upgrade schema."""
     op.create_table(
         "products",
-        sa.Column("product_id", sa.Integer(), autoincrement=True, nullable=False),
+        sa.Column("product_id", sa.BigInteger(), autoincrement=True, nullable=False),
         sa.Column("product_name", sa.String(length=255), nullable=False),
         sa.Column("sku", sa.String(length=100), nullable=False),
         sa.Column("outbound_type", sa.String(length=50), nullable=True),

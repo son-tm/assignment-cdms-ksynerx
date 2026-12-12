@@ -3,7 +3,7 @@ from sqlalchemy import select, delete, insert, func, or_, update
 from typing import Dict, Any, List, Optional
 from app.db.models import Product, ProductOutboxEvent
 from app.schemas import ProductCreateModel, ProductUpdateModel
-from datetime import time
+from datetime import datetime
 class DbService:
     @classmethod
     async def get_product_list(
@@ -147,7 +147,8 @@ class DbService:
         cls,
         session: AsyncSession,
         status: list[str] ,
-        created_from: time | None = None,
+        from_date: datetime | None = None,
+        to_date: datetime | None = None,
         page_index: int = 0,
         page_size: int = 100,
     ) -> Dict[str, Any]:
@@ -157,6 +158,9 @@ class DbService:
 
         count_stmt = select(func.count()).select_from(ProductOutboxEvent)
         stmt = select(ProductOutboxEvent)
+        if from_date and to_date:
+            conditions.append(ProductOutboxEvent.created_at >= from_date)
+            conditions.append(ProductOutboxEvent.created_at < to_date)
 
         if conditions:
             count_stmt = count_stmt.where(*conditions)

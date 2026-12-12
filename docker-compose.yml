@@ -4,15 +4,33 @@ services:
     container_name: vietful_postgres
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-postgres}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
-      POSTGRES_DB: ${POSTGRES_DB:-vietful}
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: vietful
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      - "5432:5432"
     volumes:
       - ./data-mounts/postgres:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-postgres} -d $${POSTGRES_DB:-vietful}"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d vietful"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+  
+  change_database:
+    image: postgres:16-alpine
+    container_name: change_database
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: change_database
+    ports:
+      - "5433:5432"
+    volumes:
+      - ./data-mounts/change_database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d change_database"]
       interval: 5s
       timeout: 5s
       retries: 5

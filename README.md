@@ -16,6 +16,7 @@ To do list:
   - Write API for create, list, update product. This is enough for demonstrate how data changes.
   - Write bussiness login in services. Using dependency injection for database connection
   - Design outbox table for save change event on product. Write api for other service can read change events.
+  - Build service to container
   - Write test for inventory service with Pytest.
   - Load test with Locus test library.
 - Create Change Data Management Service:
@@ -25,4 +26,4 @@ To do list:
   Create a API for EmulatingCallbackClient services call as a webhook URL. Receive data then validation and insert to change database.
   - receiving data via excel files uploaded via REST API:
   Create a API for upload excel file, validation and insert to change database. 
-  - 
+  - Build service to container

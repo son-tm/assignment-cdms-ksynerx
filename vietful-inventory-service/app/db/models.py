@@ -1,4 +1,4 @@
-from sqlalchemy import Boolean, Integer, JSON, String, Text, DateTime, func
+from sqlalchemy import Boolean, Integer, JSON, String, Text, DateTime, func, BigInteger
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from sqlalchemy.dialects.postgresql import JSONB
 from datetime import datetime
@@ -11,7 +11,7 @@ class Base(DeclarativeBase):
 class Product(Base):
     __tablename__ = "products"
 
-    product_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    product_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
     product_name: Mapped[str] = mapped_column(String(255), nullable=False)
     sku: Mapped[str] = mapped_column(String(100), unique=True, index=True, nullable=False)
     outbound_type: Mapped[str | None] = mapped_column(
@@ -32,9 +32,9 @@ class Product(Base):
 class ProductOutboxEvent(Base):
     __tablename__ = "product_outbox_events"
 
-    event_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    event_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
     aggregate_type: Mapped[str] = mapped_column(String(50), default="product", nullable=False)
-    aggregate_id: Mapped[int] = mapped_column(Integer, index=True, nullable=False)
+    aggregate_id: Mapped[int] = mapped_column(BigInteger, index=True, nullable=False)
     event_type: Mapped[str] = mapped_column(String(100), nullable=False)
     payload: Mapped[dict] = mapped_column(JSONB, nullable=False)
     status: Mapped[str] = mapped_column(String(20), default="PENDING", index=True, nullable=False)
