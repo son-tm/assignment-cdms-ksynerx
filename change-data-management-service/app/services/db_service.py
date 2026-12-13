@@ -2,7 +2,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
 from sqlalchemy.dialects.postgresql import insert
 from typing import Dict, Any, List, Optional
-from app.db.models import DataChangeLogModel
+from app.db.models import DataChangeLogModel, StatisticModel
 from app.schemas import  DataChangeLogCreate
 from datetime import datetime
 class DbService:
@@ -85,8 +85,56 @@ class DbService:
             updated_list = list(result.scalars().all())
             event_updated_ids.extend(updated_list)
 
+        total_received = len(create_data_list)
+        total_inserted = len(event_updated_ids)
+        total_duplicated = total_received - total_inserted
+
+        stat_stmt = (
+            insert(StatisticModel)
+            .values(
+                key="change_log_ingest",
+                total_received=total_received,
+                total_inserted=total_inserted,
+                total_duplicated=total_duplicated,
+            )
+            .on_conflict_do_update(
+                index_elements=["key"],
+                set_={
+                    "total_received": StatisticModel.total_received + total_received,
+                    "total_inserted": StatisticModel.total_inserted + total_inserted,
+                    "total_duplicated": StatisticModel.total_duplicated + total_duplicated,
+                    "updated_at": func.now(),
+                },
+            )
+        )
+        await session.execute(stat_stmt)
+
         await session.commit()
         return event_updated_ids
+
+    @classmethod
+    async def get_duplicate_summary(
+        cls,
+        session: AsyncSession,
+    ) -> dict[str, int | float]:
+        stmt = select(
+            func.coalesce(func.sum(StatisticModel.total_received), 0).label("total_received"),
+            func.coalesce(func.sum(StatisticModel.total_duplicated), 0).label("total_duplicated"),
+        )
+
+        row = (await session.execute(stmt)).one()
+        total_received = int(row.total_received)
+        total_duplicated = int(row.total_duplicated)
+        duplicate_rate = (
+            round((total_duplicated / total_received) * 100, 2)
+            if total_received > 0
+            else 0.0
+        )
+
+        return {
+            "total_duplicated": total_duplicated,
+            "duplicate_rate_pct": duplicate_rate,
+        }
 
 
 

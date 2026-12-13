@@ -40,3 +40,17 @@ class DataChangeLogModel(Base):
             "occurred_at",
         ),
     )
+
+class StatisticModel(Base):
+    __tablename__ = "statistic"
+
+    key: Mapped[str] = mapped_column(String(50), primary_key=True)
+    total_received: Mapped[int] = mapped_column(BigInteger, default=0, nullable=False)
+    total_inserted: Mapped[int] = mapped_column(BigInteger, default=0, nullable=False)
+    total_duplicated: Mapped[int] = mapped_column(BigInteger, default=0, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
+    )

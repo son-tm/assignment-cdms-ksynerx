@@ -270,3 +270,24 @@ class DbService:
 
         await session.commit()
         return {"retried": retried, "failed": failed}
+
+    @classmethod
+    async def get_outbox_event_stats(db: AsyncSession) -> dict:
+        stmt = (
+            select(
+                ProductOutboxEvent.status,
+                func.count(ProductOutboxEvent.event_id).label("count"),
+            )
+            .group_by(ProductOutboxEvent.status)
+        )
+
+        result = await db.execute(stmt)
+        rows = result.all()
+
+        by_status = {status: count for status, count in rows}
+        total = sum(by_status.values())
+
+        return {
+            "total": total,
+            "by_status": by_status,
+        }

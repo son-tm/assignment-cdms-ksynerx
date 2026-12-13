@@ -91,6 +91,7 @@ services:
     environment:
       - DATABASE_URL=postgresql+asyncpg://postgres:postgres@change_database:5432/change_database
       - SYNC_DATABASE_URL=postgresql://postgres:postgres@change_database:5432/change_database
+      - INVENTORY_URL=http://vietful_inventory_service:8000
     depends_on:
       change_database:
         condition: service_healthy

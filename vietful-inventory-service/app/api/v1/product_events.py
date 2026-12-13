@@ -57,3 +57,23 @@ async def mark_change_event_as_processed(
         )
     return result
 
+@router.get(
+    "/get-stats",
+    summary="Get total events and how many by status"
+)
+async def get_stats(
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    Get total events and how many by status
+    """
+    try:
+        result = await DbService.get_outbox_event_stats(db)
+    except Exception as e:
+        print(e)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Query to database failed!"
+        )
+    return result
+
