@@ -32,7 +32,7 @@ const ProductEventable = () => {
     queryKey: ['fetchProductEvents'],
     queryFn: () => fetchProductEvents(params),
     placeholderData: keepPreviousData,
-    refetchInterval: 2000,
+    refetchInterval: 1000,
   });
   return <div>
     <Table>

@@ -106,7 +106,7 @@ class DbService:
     async def update_product(
         cls,
         session: AsyncSession,
-        sku: int,
+        product_id: int,
         update_data: ProductUpdateModel,
     ) -> Product:
         payload = update_data.model_dump(exclude_unset=True)
@@ -114,7 +114,7 @@ class DbService:
         async with session.begin():
             stmt = (
                     update(Product)
-                    .where(Product.sku == sku)
+                    .where(Product.product_id == product_id)
                     .values(**payload)
                     .returning(Product)
                     )
@@ -123,7 +123,7 @@ class DbService:
             updated_product = result.scalar_one_or_none()
 
             if updated_product is None:
-                raise LookupError(f"Product with sku {sku} not found")
+                raise LookupError(f"Product with id {product_id} not found")
 
             oubox_stmt = (
                         insert(ProductOutboxEvent)
@@ -272,7 +272,7 @@ class DbService:
         return {"retried": retried, "failed": failed}
 
     @classmethod
-    async def get_outbox_event_stats(db: AsyncSession) -> dict:
+    async def get_outbox_event_stats(cls, db: AsyncSession) -> dict:
         stmt = (
             select(
                 ProductOutboxEvent.status,

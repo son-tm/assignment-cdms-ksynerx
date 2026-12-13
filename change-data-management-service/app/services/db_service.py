@@ -43,7 +43,7 @@ class DbService:
 
         offset = max(page_index, 0) * page_size
         stmt = (
-            stmt.order_by(DataChangeLogModel.change_id.desc())
+            stmt.order_by(DataChangeLogModel.occurred_at.desc())
             .offset(offset)
             .limit(page_size)
         )
@@ -120,11 +120,14 @@ class DbService:
         stmt = select(
             func.coalesce(func.sum(StatisticModel.total_received), 0).label("total_received"),
             func.coalesce(func.sum(StatisticModel.total_duplicated), 0).label("total_duplicated"),
+            func.coalesce(func.sum(StatisticModel.total_inserted), 0).label("total_inserted"),
         )
 
         row = (await session.execute(stmt)).one()
         total_received = int(row.total_received)
         total_duplicated = int(row.total_duplicated)
+        total_inserted = int(row.total_inserted)
+
         duplicate_rate = (
             round((total_duplicated / total_received) * 100, 2)
             if total_received > 0
@@ -134,6 +137,8 @@ class DbService:
         return {
             "total_duplicated": total_duplicated,
             "duplicate_rate_pct": duplicate_rate,
+            "total_received": total_received,
+            "total_inserted": total_inserted,
         }
 
 

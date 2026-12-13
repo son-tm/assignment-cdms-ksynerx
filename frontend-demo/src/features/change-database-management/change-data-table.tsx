@@ -1,5 +1,5 @@
 
-import fetchProductEvents, { type ChangeEventStatus, type ProductEventFilterParams } from "@services/queries/get-product-events";
+import { type  ProductEventFilterParams } from "@services/queries/get-product-events";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
   Table,
@@ -39,7 +39,7 @@ const ChangeDat = () => {
     queryKey: ['fetchChangeDataFromCDMS'],
     queryFn: () => fetchChangeDataFromCDMS(params),
     placeholderData: keepPreviousData,
-    refetchInterval: 2000,
+    refetchInterval: 1000,
   });
   return <div>
     <Table>
@@ -59,7 +59,7 @@ const ChangeDat = () => {
               <TableRow key={event.source_event_id}>
                 <TableCell className="font-medium text-left">{event.source_event_id}</TableCell>
                 <TableCell className={cn("text-left")}>
-                  <pre className="text-xs bg-gray-100 p-2 rounded-md overflow-auto max-w-[400px] max-h-[200px]">
+                  <pre className="text-xs bg-gray-100 p-2 rounded-md overflow-auto w-full max-h-[200px]">
                     {JSON.stringify(event.delta_payload, null, 2)}
                   </pre>
                 </TableCell>

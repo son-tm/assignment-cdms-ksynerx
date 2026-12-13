@@ -14,7 +14,8 @@ class ScheduleService:
         params = {
             "event_status": "PENDING",
             "page_index":0,
-            "page_size":100,
+            "page_size":1000,
+            "mark_as_processing": True,
         }
 
         # Get data from inventory service
@@ -36,6 +37,8 @@ class ScheduleService:
             delta_payload = item["payload"],
             occurred_at = item["created_at"]
         ) for item in resp["items"]]
+        if len(list_of_change) == 0:
+            return
         # print(list_of_change)
 
         # Save data
@@ -50,5 +53,5 @@ class ScheduleService:
         # Send ack
         event_list_process = [item.source_event_id for item in list_of_change]
         mark_as_processed_url = inventory_url+"/api/v1/product-events/mark-as-processed"
-        resp = await http_client.put(mark_as_processed_url,json={"event_ids": event_list_process})
+        resp = await http_client.patch(mark_as_processed_url,json={"event_ids": event_list_process})
         resp = resp.json()

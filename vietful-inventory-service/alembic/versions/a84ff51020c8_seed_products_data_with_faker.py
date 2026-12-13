@@ -19,7 +19,7 @@ branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
 
-SEED_COUNT = 20
+SEED_COUNT = 50
 
 products_table = sa.table(
     "products",

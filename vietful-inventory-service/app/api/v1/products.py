@@ -86,13 +86,13 @@ async def create_product(
         )
     return result
 
-@router.put(
-    "/{product_sku}",
+@router.patch(
+    "/{product_id}",
     response_model = ProductModel,
     summary="Update product"
 )
-async def create_product(
-    product_sku: str,
+async def update_product(
+    product_id: str,
     body: ProductUpdateModel,
     db: AsyncSession = Depends(get_db)
 ):
@@ -100,7 +100,15 @@ async def create_product(
         Update new product by sku
     """
     try:
-        result = await DbService.update_product(db, product_sku, body)
+        id = int(product_id)
+    except ValueError:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Product not found!"
+        )
+    try:
+
+        result = await DbService.update_product(db, id, body)
         if result is None:
             raise HTTPException(
                         status_code=status.HTTP_400_BAD_REQUEST,

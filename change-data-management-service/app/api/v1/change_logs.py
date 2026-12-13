@@ -49,5 +49,26 @@ async def get_product_detail(
     
     return "success"
 
+@router.get(
+    "/metrics",
+    summary="Get duplicate log metrics"
+)
+async def get_change_log_metrics(
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    Get duplicate log metrics
+    """
+    try:
+        result = await DbService.get_duplicate_summary(db)
+    except Exception as e:
+        print(e)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Query to database failed!"
+        )
+    return result
+
+
 
     

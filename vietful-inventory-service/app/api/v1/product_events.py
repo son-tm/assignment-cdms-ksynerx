@@ -35,7 +35,7 @@ async def get_product_event_list(
         )
     return result
 
-@router.put(
+@router.patch(
     "/mark-as-processed",
     summary="Mark list of change event as processed. Return number of updated row."
 )
