@@ -291,3 +291,29 @@ class DbService:
             "total": total,
             "by_status": by_status,
         }
+
+    @classmethod
+    async def create_a_duplicate(cls, db: AsyncSession) -> dict:
+        stmt = (
+            select(ProductOutboxEvent)
+            .where(ProductOutboxEvent.status == "PROCESSED")
+            .order_by(ProductOutboxEvent.event_id.desc())
+            .limit(1)
+            .with_for_update(skip_locked=True)
+        )
+
+        result = await db.execute(stmt)
+        event = result.scalar_one_or_none()
+
+        if not event:
+            return {"updated": False, "event_id": None}
+
+        event.status = "PENDING"
+        event.processed_at = None
+
+        await db.commit()
+
+        return {
+            "updated": True,
+            "event_id": event.event_id,
+        }

@@ -77,3 +77,23 @@ async def get_stats(
         )
     return result
 
+@router.get(
+    "/create-a-duplicate",
+    summary="Create a duplicate event by mark an event processed as pending"
+)
+async def get_stats(
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    Create a duplicate event by mark an event processed as pending"
+    """
+    try:
+        result = await DbService.create_a_duplicate(db)
+    except Exception as e:
+        print(e)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Query to database failed!"
+        )
+    return result
+

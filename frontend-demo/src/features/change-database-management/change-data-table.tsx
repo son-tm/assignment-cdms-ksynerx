@@ -49,7 +49,7 @@ const ChangeDat = () => {
           <TableHead>Event id</TableHead>
           <TableHead>Payload</TableHead>
           <TableHead>Operation</TableHead>
-          <TableHead className="text-right">Processing time</TableHead>
+          <TableHead className="text-right">Processing time (seconds)</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>

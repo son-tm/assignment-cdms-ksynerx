@@ -8,7 +8,7 @@ from locust import HttpUser, LoadTestShape, between, task
 class InventoryCDMSUser(HttpUser):
     wait_time = between(0.1, 0.5)
 
-    @task(3)
+    @task(97)
     def update_product(self):
         product_id = random.randint(1, 20)
 
@@ -20,6 +20,13 @@ class InventoryCDMSUser(HttpUser):
             f"/api/v1/products/{product_id}",
             json=payload,
             name="/api/v1/products/{id} [PATCH]",
+        )
+
+    @task(3)
+    def create_duplicate(self):
+        self.client.get(
+            "/api/v1/product-events/create-a-duplicate",
+            name="/api/v1/product-events/create-a-duplicate [GET]",
         )
 
 
