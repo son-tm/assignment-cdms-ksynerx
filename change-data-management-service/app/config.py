@@ -13,8 +13,7 @@ class Settings(BaseSettings):
     SYNC_DATABASE_URL: str = "postgresql://postgres:postgres@localhost:5433/change_database"
 
     # Iventory url
-    INVENTORY_HOST: str = "localhost"
-    INVENTORY_PORT: str = "8000"
+    INVENTORY_URL: str = "http://localhost:8000"
 
 
 

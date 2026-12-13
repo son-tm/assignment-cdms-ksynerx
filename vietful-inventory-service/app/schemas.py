@@ -55,3 +55,6 @@ class ProductUpdateModel(BaseModel):
     description: str | None = None
     units: list[Any] | None = None
     country_of_origin: str | None = None
+
+class MarkAsProcessedBody(BaseModel):
+    event_ids: list[str]

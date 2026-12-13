@@ -1,10 +1,11 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Header, Query
-from app.schemas import ChangeEventStatus
+from app.schemas import ChangeEventStatus, MarkAsProcessedBody
 from typing import Annotated 
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.session import get_db
 from app.services.db_service import DbService
 from datetime import time
+from pydantic import AwareDatetime
 
 router = APIRouter(prefix="/product-events", tags=["Product event manager"])
 
@@ -14,7 +15,8 @@ router = APIRouter(prefix="/product-events", tags=["Product event manager"])
 )
 async def get_product_event_list(
     status: Annotated[list[ChangeEventStatus] | None, Query()] = ['PENDING'],
-    created_from: Annotated[ time | None, Query()] = None,
+    from_date: Annotated[AwareDatetime | None, Query()] = None,
+    to_date: Annotated[AwareDatetime | None, Query()] = None,
     page_index: int = 0,
     page_size: int = 100,
     db: AsyncSession = Depends(get_db)
@@ -23,7 +25,7 @@ async def get_product_event_list(
     Get list of product change events with filter and limited.
     """
     try:
-        result = await DbService.get_product_change_event_list(db, status, created_from, page_index, page_size)
+        result = await DbService.get_product_change_event_list(db, status, from_date, to_date, page_index, page_size)
     except Exception as e:
         print(e)
         raise HTTPException(
@@ -37,14 +39,14 @@ async def get_product_event_list(
     summary="Mark list of change event as processed. Return number of updated row."
 )
 async def mark_change_event_as_processed(
-    body: ChangeEventStatus,
+    body: MarkAsProcessedBody,
     db: AsyncSession = Depends(get_db)
 ):
     """
     Mark list of change event as processed
     """
     try:
-        event_ids = body
+        event_ids = [int(id) for id in body.event_ids]
         result = await DbService.mark_events_processed(db, event_ids)
     except Exception as e:
         print(e)

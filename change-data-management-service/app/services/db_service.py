@@ -1,5 +1,6 @@
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, delete, insert, func, or_, update
+from sqlalchemy import select, func
+from sqlalchemy.dialects.postgresql import insert
 from typing import Dict, Any, List, Optional
 from app.db.models import DataChangeLogModel
 from app.schemas import  DataChangeLogCreate
@@ -49,12 +50,6 @@ class DbService:
 
         result = await session.execute(stmt)
         items = list(result.scalars().all())
-        print({
-            "items": items,
-            "total": total,
-            "page_index": page_index,
-            "page_size": page_size,
-        })
 
         return {
             "items": items,
@@ -69,11 +64,11 @@ class DbService:
         cls,
         session: AsyncSession,
         create_data_list: list[DataChangeLogCreate],
-    ) -> DataChangeLogModel | None:
+    ) -> list[str]:
 
         if not create_data_list:
-            return 0
-        total_updated = 0
+            return []
+        event_updated_ids= []
         chunk_size = 500
 
         for i in range(0, len(create_data_list), chunk_size):
@@ -84,11 +79,14 @@ class DbService:
                 insert(DataChangeLogModel)
                 .values(payload)
                 .on_conflict_do_nothing(index_elements=["source_service", "source_event_id"])
+                .returning(DataChangeLogModel.source_event_id)
             )
             result = await session.execute(stmt)
-            total_updated += result.rowcount or 0
+            updated_list = list(result.scalars().all())
+            event_updated_ids.extend(updated_list)
 
         await session.commit()
-        return total_updated
+        return event_updated_ids
+
 
 
