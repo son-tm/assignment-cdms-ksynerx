@@ -16,10 +16,14 @@ class ScheduleService:
             "page_index":0,
             "page_size":100,
         }
+
+        # Get data from inventory service
         inventory_url = settings.INVENTORY_URL
         poll_changes_url = inventory_url+"/api/v1/product-events/?"+urlencode(params)
         # print(inventory_url)
 
+
+        # Validate data with pydantic
         resp = await http_client.get(poll_changes_url)
         resp = resp.json()
         list_of_change = [ DataChangeLogCreate(
@@ -34,16 +38,17 @@ class ScheduleService:
         ) for item in resp["items"]]
         # print(list_of_change)
 
-        event_id_list = []
+        # Save data
+        event_id_list_added = []
         async with AsyncSessionLocal() as db:
             try:
-                event_id_list = await DbService.create_change_log_batch(db, list_of_change)
-                print(event_id_list)
+                event_id_list_added = await DbService.create_change_log_batch(db, list_of_change)
             except Exception:
                 await db.rollback()
                 raise
 
+        # Send ack
+        event_list_process = [item.source_event_id for item in list_of_change]
         mark_as_processed_url = inventory_url+"/api/v1/product-events/mark-as-processed"
-        resp = await http_client.put(mark_as_processed_url,json={"event_ids": event_id_list})
+        resp = await http_client.put(mark_as_processed_url,json={"event_ids": event_list_process})
         resp = resp.json()
-        print(resp)

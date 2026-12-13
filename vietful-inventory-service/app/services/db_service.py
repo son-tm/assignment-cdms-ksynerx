@@ -1,9 +1,9 @@
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, delete, insert, func, or_, update
+from sqlalchemy import select, delete, insert, func, or_, update, text
 from typing import Dict, Any, List, Optional
 from app.db.models import Product, ProductOutboxEvent
 from app.schemas import ProductCreateModel, ProductUpdateModel
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 class DbService:
     @classmethod
     async def get_product_list(
@@ -151,6 +151,7 @@ class DbService:
         to_date: datetime | None = None,
         page_index: int = 0,
         page_size: int = 100,
+        mark_as_processing: bool = False
     ) -> Dict[str, Any]:
         conditions = []
 
@@ -165,7 +166,8 @@ class DbService:
         if conditions:
             count_stmt = count_stmt.where(*conditions)
             stmt = stmt.where(*conditions)
-
+        if mark_as_processing:
+            stmt = stmt.with_for_update(skip_locked=True)
         total = (await session.execute(count_stmt)).scalar_one()
 
         offset = max(page_index, 0) * page_size
@@ -177,6 +179,12 @@ class DbService:
 
         result = await session.execute(stmt)
         items = list(result.scalars().all())
+
+        if mark_as_processing:
+            for item in items:
+                item.status = "PROCESSING"
+                item.processed_at = func.now()
+            await session.commit()
 
         return {
             "items": items,
@@ -194,7 +202,7 @@ class DbService:
     ) -> int:
         if not event_ids:
             return 0
-        print(event_ids)
+        # print(event_ids)
         unique_ids = list(set(event_ids))
         total_updated = 0
         chunk_size = 500
@@ -217,3 +225,48 @@ class DbService:
 
         await session.commit()
         return total_updated
+
+    
+    @classmethod
+    async def mark_events_retry(
+        cls,
+        session: AsyncSession,
+        timeout_minutes: int = 5,
+        max_retries: int = 3,
+    ) -> int:
+
+        cutoff_time = datetime.now(timezone.utc) - timedelta(minutes=timeout_minutes)
+
+        stmt = (
+            select(ProductOutboxEvent)
+            .where(
+                ProductOutboxEvent.status == "PROCESSING",
+                ProductOutboxEvent.processed_at.is_not(None),
+                ProductOutboxEvent.processed_at < func.now() - text("INTERVAL '5 minutes'")
+            )
+            .with_for_update(skip_locked=True)
+        )
+
+        result = await session.execute(stmt)
+        stuck_events = result.scalars().all()
+
+        if not stuck_events:
+            return {"retried": 0, "failed": 0}
+
+        retried = 0
+        failed = 0
+
+        for event in stuck_events:
+            if event.retry_count >= max_retries:
+                event.status = "FAILED"
+                event.last_error = f"Processing timeout after {timeout_minutes} minutes (max retries exceeded)"
+                failed += 1
+            else:
+                event.retry_count += 1
+                event.status = "PENDING"
+                event.processed_at = None 
+                event.last_error = f"Processing timeout after {timeout_minutes} minutes, requeued"
+                retried += 1
+
+        await session.commit()
+        return {"retried": retried, "failed": failed}

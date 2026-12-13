@@ -19,13 +19,14 @@ async def get_product_event_list(
     to_date: Annotated[AwareDatetime | None, Query()] = None,
     page_index: int = 0,
     page_size: int = 100,
+    mark_as_processing: bool = False,
     db: AsyncSession = Depends(get_db)
 ):
     """
     Get list of product change events with filter and limited.
     """
     try:
-        result = await DbService.get_product_change_event_list(db, status, from_date, to_date, page_index, page_size)
+        result = await DbService.get_product_change_event_list(db, status, from_date, to_date, page_index, page_size, mark_as_processing)
     except Exception as e:
         print(e)
         raise HTTPException(
