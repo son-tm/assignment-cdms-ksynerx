@@ -35,14 +35,14 @@ services:
       timeout: 5s
       retries: 5
 
-  migration:
+  inventory_migration:
     build:
       context: ./vietful-inventory-service
       dockerfile: Dockerfile.migration
-    container_name: vietful_migration
+    container_name: inventory_migration
     environment:
-      DATABASE_URL: postgresql+asyncpg://postgres:postgres@vietful_postgres:5432/vietful
-      SYNC_DATABASE_URL: postgresql+psycopg://postgres:postgres@vietful_postgres:5432/vietful
+      - DATABASE_URL=postgresql+asyncpg://postgres:postgres@vietful_postgres:5432/vietful
+      - SYNC_DATABASE_URL=postgresql://postgres:postgres@vietful_postgres:5432/vietful
     depends_on:
       vietful_postgres:
         condition: service_healthy
@@ -63,5 +63,36 @@ services:
     depends_on:
       vietful_postgres:
         condition: service_healthy
-      migration:
+      inventory_migration:
+        condition: service_completed_successfully
+  
+  change_database_migration:
+    build:
+      context: ./change-data-management-service
+      dockerfile: Dockerfile.migration
+    container_name: change_database_migration
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://postgres:postgres@change_database:5432/change_database
+      - SYNC_DATABASE_URL=postgresql://postgres:postgres@change_database:5432/change_database
+    depends_on:
+      change_database:
+        condition: service_healthy
+    command: ["alembic", "upgrade", "head"]
+    restart: "no"
+
+
+  change_data_management_service:
+    build:
+      context: ./change-data-management-service
+      dockerfile: Dockerfile.cdms
+    container_name: change_data_management_service
+    ports:
+      - "8080:8080"
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://postgres:postgres@change_database:5432/change_database
+      - SYNC_DATABASE_URL=postgresql://postgres:postgres@change_database:5432/change_database
+    depends_on:
+      change_database:
+        condition: service_healthy
+      change_database_migration:
         condition: service_completed_successfully
