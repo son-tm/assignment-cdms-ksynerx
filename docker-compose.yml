@@ -109,3 +109,11 @@ services:
       vietful_inventory_service:
         condition: service_started
 
+  frontend:
+    build:
+      context: ./frontend-demo
+      dockerfile: Dockerfile
+    container_name: frontend_demo
+    ports:
+      - "5173:5173"
+

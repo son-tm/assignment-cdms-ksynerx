@@ -1,0 +1,36 @@
+# Dependencies (re-installed cleanly inside the container)
+node_modules
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Local build outputs (generated fresh during docker build)
+build
+dist
+.next
+out
+
+# Environment variables & secrets (pass these at runtime instead)
+.env
+.env.*
+!.env.example
+
+# Version control & Docker metadata
+.git
+.gitignore
+.dockerignore
+Dockerfile*
+docker-compose*
+
+# Testing & coverage
+coverage
+.nyc_output
+
+# Editor & OS junk
+.vscode
+.idea
+.DS_Store
+Thumbs.db
+*.md
+.yarn/

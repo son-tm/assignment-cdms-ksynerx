@@ -69,6 +69,7 @@ const Metrics = () => {
         <div>No data</div>
         </>}
       </div>
+      <div className="text-3xl mt-7 mb-2 text-left">Metric for CDMS service:</div>
        <div className="flex gap-3 mb-3">
         {cdmsMetricsQuery.status == "success" ? <>
           <div className="flex flex-col flex-1 border-2 p-2 gap-1">
