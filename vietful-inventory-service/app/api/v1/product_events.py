@@ -14,7 +14,7 @@ router = APIRouter(prefix="/product-events", tags=["Product event manager"])
     summary="Get list of product change events with filter and limited"
 )
 async def get_product_event_list(
-    status: Annotated[list[ChangeEventStatus] | None, Query()] = ['PENDING'],
+    event_status: Annotated[list[ChangeEventStatus] | None, Query()] = ['PENDING'],
     from_date: Annotated[AwareDatetime | None, Query()] = None,
     to_date: Annotated[AwareDatetime | None, Query()] = None,
     page_index: int = 0,
@@ -26,7 +26,7 @@ async def get_product_event_list(
     Get list of product change events with filter and limited.
     """
     try:
-        result = await DbService.get_product_change_event_list(db, status, from_date, to_date, page_index, page_size, mark_as_processing)
+        result = await DbService.get_product_change_event_list(db, event_status, from_date, to_date, page_index, page_size, mark_as_processing)
     except Exception as e:
         print(e)
         raise HTTPException(

@@ -172,7 +172,7 @@ class DbService:
 
         offset = max(page_index, 0) * page_size
         stmt = (
-            stmt.order_by(ProductOutboxEvent.event_id.asc())
+            stmt.order_by(ProductOutboxEvent.event_id.desc())
             .offset(offset)
             .limit(page_size)
         )

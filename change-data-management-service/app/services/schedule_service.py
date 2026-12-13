@@ -12,7 +12,7 @@ class ScheduleService:
     async def poll_changes_job():
         http_client = httpx.AsyncClient(timeout=10.0)
         params = {
-            "status": "PENDING",
+            "event_status": "PENDING",
             "page_index":0,
             "page_size":100,
         }
