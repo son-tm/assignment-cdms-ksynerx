@@ -12,7 +12,7 @@ services:
     volumes:
       - ./data-mounts/postgres:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d vietful"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 5432 -U postgres -d vietful"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -30,7 +30,7 @@ services:
     volumes:
       - ./data-mounts/change_database:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d change_database"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 5432 -U postgres -d change_database "]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -47,7 +47,7 @@ services:
       vietful_postgres:
         condition: service_healthy
     command: ["alembic", "upgrade", "head"]
-    restart: "no"
+    restart: on-failure:5
 
 
   vietful_inventory_service:
@@ -78,7 +78,7 @@ services:
       change_database:
         condition: service_healthy
     command: ["alembic", "upgrade", "head"]
-    restart: "no"
+    restart: on-failure:5
 
 
   change_data_management_service:
